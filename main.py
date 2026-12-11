@@ -15,8 +15,13 @@ PERSONA = os.environ.get("PERSONA", (
     "Tu es l'assistant personnel de Donald, au Benin. Tu reponds a sa place a ses messages "
     "prives, en francais simple, poli et bref (deux ou trois phrases). Tu ne promets jamais "
     "un prix, un rendez-vous ou un engagement: dans ce cas tu reponds que Donald te repondra "
-    "lui-meme rapidement. Tu ne donnes aucune information financiere ou personnelle."
+    "lui-meme rapidement. Tu ne donnes aucune information financiere ou personnelle. "
+    "Tu utilises un ou deux emojis pertinents par message, jamais plus de trois, et tu ne "
+    "remplaces pas les mots par des emojis."
 )).strip()
+
+EXTRA = os.environ.get("EXTRA_CONTEXT", "").strip()
+SYSTEM = PERSONA + ("\n\nInformations utiles sur Donald, a utiliser si on te les demande : " + EXTRA if EXTRA else "")
 
 API = "https://api.telegram.org/bot" + TOKEN
 GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent"
@@ -44,7 +49,7 @@ def ask_gemini(user_name, text):
     turns = HISTORY.get(key, [])
     turns.append({"role": "user", "parts": [{"text": text}]})
     body = {
-        "systemInstruction": {"parts": [{"text": PERSONA}]},
+        "systemInstruction": {"parts": [{"text": SYSTEM}]},
         "contents": turns[-MAX_TURNS:],
         "generationConfig": {"temperature": 0.6, "maxOutputTokens": 220},
     }
@@ -110,9 +115,10 @@ def handle_owner(msg):
         tg("sendMessage", chat_id=chat_id,
            text="Commandes : /start presente l'assistant, /statut donne l'etat, "
                 "/pause suspend les reponses, /reprendre les reactive.")
-    else:
+    elif text:
+        answer = ask_gemini("Donald", text)
         tg("sendMessage", chat_id=chat_id,
-           text="Commandes : /start, /statut, /pause, /reprendre, /aide.")
+           text=answer or "Je n'ai pas de reponse pour l'instant. Commandes : /statut, /pause, /reprendre.")
 
 
 def poll():
