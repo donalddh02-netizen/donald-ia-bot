@@ -17,8 +17,8 @@ services:
       - key: OPENROUTER_API_KEY
         sync: false
       - key: OPENROUTER_ONLY
-        value: "true"
-      - key: OPENROUTER_FIRST
         value: "false"
+      - key: OPENROUTER_FIRST
+        value: "true"
       - key: OPENROUTER_MODEL
         value: meta/muse-ember-1.1:free,nvidia/nemotron-3-ultra-550b-a55b:free,openrouter/free
