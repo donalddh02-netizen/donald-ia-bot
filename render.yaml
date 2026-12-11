@@ -14,3 +14,7 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: meta/muse-ember-1.1:free,nvidia/nemotron-3-ultra-550b-a55b:free,openrouter/free
