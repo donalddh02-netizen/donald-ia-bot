@@ -7,9 +7,13 @@ import requests
 
 TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
 OWNER_ID = os.environ.get("OWNER_ID", "").strip()
 PORT = int(os.environ.get("PORT", "10000"))
+
+MODELS = [m.strip() for m in os.environ.get(
+    "GEMINI_MODEL",
+    "gemini-2.5-flash,gemini-2.5-flash-lite,gemini-2.0-flash,gemini-flash-latest,gemini-1.5-flash"
+).split(",") if m.strip()]
 
 PERSONA = os.environ.get("PERSONA", (
     "Tu es l'assistant personnel de Donald, au Benin. Tu reponds a sa place a ses messages "
@@ -24,7 +28,6 @@ EXTRA = os.environ.get("EXTRA_CONTEXT", "").strip()
 SYSTEM = PERSONA + ("\n\nInformations utiles sur Donald, a utiliser si on te les demande : " + EXTRA if EXTRA else "")
 
 API = "https://api.telegram.org/bot" + TOKEN
-GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent"
 HISTORY = {}
 PAUSED = {"value": False}
 MAX_TURNS = 8
@@ -44,31 +47,44 @@ def tg(method, **payload):
         return {"ok": False}
 
 
-def ask_gemini(user_name, text):
-    key = "chat:" + user_name
-    turns = HISTORY.get(key, [])
-    turns.append({"role": "user", "parts": [{"text": text}]})
+def gemini(model, contents):
+    url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
     body = {
         "systemInstruction": {"parts": [{"text": SYSTEM}]},
-        "contents": turns[-MAX_TURNS:],
-        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 220},
+        "contents": contents,
+        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 260},
     }
-    try:
-        r = requests.post(GEMINI, params={"key": GEMINI_KEY}, json=body, timeout=45)
-        data = r.json()
-        cand = data.get("candidates") or []
-        if not cand:
-            logging.warning("Gemini vide: %s", data)
-            return None
-        parts = cand[0].get("content", {}).get("parts", [])
-        answer = "".join(p.get("text", "") for p in parts).strip()
-        if answer:
+    return requests.post(url, params={"key": GEMINI_KEY}, json=body, timeout=45)
+
+
+def ask_gemini(user_name, text):
+    key = "chat:" + user_name
+    turns = list(HISTORY.get(key, []))
+    turns.append({"role": "user", "parts": [{"text": text}]})
+    contents = turns[-MAX_TURNS:]
+    for model in MODELS:
+        try:
+            r = gemini(model, contents)
+            if r.status_code != 200:
+                logging.warning("Gemini %s HTTP %s: %s", model, r.status_code, r.text[:300])
+                continue
+            data = r.json()
+            cand = data.get("candidates") or []
+            if not cand:
+                logging.warning("Gemini %s sans candidat: %s", model, str(data)[:300])
+                continue
+            parts = cand[0].get("content", {}).get("parts", [])
+            answer = "".join(p.get("text", "") for p in parts).strip()
+            if not answer:
+                logging.warning("Gemini %s reponse vide: %s", model, str(data)[:300])
+                continue
+            logging.info("Gemini OK avec %s", model)
             turns.append({"role": "model", "parts": [{"text": answer}]})
             HISTORY[key] = turns
-        return answer or None
-    except Exception as e:
-        logging.warning("Gemini erreur: %s", e)
-        return None
+            return answer
+        except Exception as e:
+            logging.warning("Gemini %s exception: %s", model, e)
+    return None
 
 
 def handle_business(msg, business_connection_id):
@@ -118,7 +134,7 @@ def handle_owner(msg):
     elif text:
         answer = ask_gemini("Donald", text)
         tg("sendMessage", chat_id=chat_id,
-           text=answer or "Je n'ai pas de reponse pour l'instant. Commandes : /statut, /pause, /reprendre.")
+           text=answer or "Je n'ai pas de reponse pour l'instant. Verifie la cle Gemini dans Render.")
 
 
 def poll():
@@ -162,6 +178,7 @@ def main():
         return
     me = tg("getMe")
     logging.info("Bot: %s", me.get("result", {}).get("username"))
+    logging.info("Modeles essayes: %s", ", ".join(MODELS))
     threading.Thread(target=poll, daemon=True).start()
     with socketserver.TCPServer(("", PORT), Health) as srv:
         srv.allow_reuse_address = True
