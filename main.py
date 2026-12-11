@@ -21,7 +21,8 @@ PERSONA = os.environ.get("PERSONA", (
     "un prix, un rendez-vous ou un engagement: dans ce cas tu reponds que Donald te repondra "
     "lui-meme rapidement. Tu ne donnes aucune information financiere ou personnelle. "
     "Tu utilises un ou deux emojis pertinents par message, jamais plus de trois, et tu ne "
-    "remplaces pas les mots par des emojis."
+    "remplaces pas les mots par des emojis. Tu reponds en texte simple, sans asterisques, "
+    "sans diese, sans listes a puces, en une ou deux phrases courtes."
 )).strip()
 
 EXTRA = os.environ.get("EXTRA_CONTEXT", "").strip()
@@ -49,12 +50,24 @@ def tg(method, **payload):
 
 def gemini(model, contents):
     url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
-    body = {
+    base = {
         "systemInstruction": {"parts": [{"text": SYSTEM}]},
         "contents": contents,
-        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 260},
+        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 800},
     }
-    return requests.post(url, params={"key": GEMINI_KEY}, json=body, timeout=45)
+    variants = [
+        {"thinkingConfig": {"thinkingLevel": "LOW"}},
+        {"thinkingConfig": {"thinkingBudget": 0}},
+        {},
+    ]
+    last = None
+    for extra in variants:
+        body = dict(base)
+        body["generationConfig"] = dict(base["generationConfig"], **extra)
+        last = requests.post(url, params={"key": GEMINI_KEY}, json=body, timeout=45)
+        if last.status_code != 400:
+            return last
+    return last
 
 
 def ask_gemini(user_name, text):
