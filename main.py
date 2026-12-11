@@ -46,6 +46,14 @@ API = "https://api.telegram.org/bot" + TOKEN
 HISTORY = {}
 GREETED = {}
 PAUSED = {"value": False}
+
+QUESTIONS_CLIENTS = {
+    "/services": "Quels services proposes-tu exactement ?",
+    "/boutique": "Que vend la boutique Donald Shop et comment commander ?",
+    "/appartements": "Quels appartements sont disponibles et a quel prix ?",
+    "/livres": "Quels livres vends-tu et comment se les procurer ?",
+    "/contact": "Comment joindre Donald et prendre rendez-vous ?",
+}
 MAX_TURNS = 8
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -240,7 +248,14 @@ def handle_owner(msg):
     chat_id = msg.get("chat", {}).get("id")
     text = (msg.get("text") or "").strip().lower().split("@")[0]
     if str(chat_id) != OWNER_ID:
-        tg("sendMessage", chat_id=chat_id, text="Bonjour, ce bot repond aux messages de Donald.")
+        question = QUESTIONS_CLIENTS.get(text, text)
+        if not question:
+            question = "Bonjour, que puis-je faire pour vous ?"
+        name = (msg.get("from", {}).get("first_name") or "un visiteur").strip()
+        answer = ask_ai(name, name + " demande: " + question + greeting_note(chat_id))
+        if not answer:
+            answer = "Bonjour, Donald a bien recu votre message et vous repondra des que possible."
+        tg("sendMessage", chat_id=chat_id, text=answer)
         return
     stop_words = ("/off", "off", "/pause", "pause")
     start_words = ("/on", "on", "/start", "start", "/reprendre", "reprendre")
