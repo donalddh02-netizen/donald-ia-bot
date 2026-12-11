@@ -12,7 +12,7 @@ PORT = int(os.environ.get("PORT", "10000"))
 
 MODELS = [m.strip() for m in os.environ.get(
     "GEMINI_MODEL",
-    "gemini-3.5-flash-lite,gemini-2.5-flash-lite,gemini-2.0-flash,gemini-flash-latest,gemini-1.5-flash"
+    "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-flash-latest,gemini-2.5-flash-lite"
 ).split(",") if m.strip()]
 
 PERSONA = os.environ.get("PERSONA", (
