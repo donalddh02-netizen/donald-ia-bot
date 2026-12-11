@@ -103,8 +103,8 @@ def ask_gemini(user_name, text):
             return answer
         except Exception as e:
             logging.warning("Gemini %s exception: %s", model, e)
-    logging.warning("Tous les modeles Gemini ont echoue, bascule sur OpenRouter")
-    return ask_openrouter(user_name, text)
+    logging.warning("Aucun modele Gemini n'a repondu a cette passe")
+    return None
 
 
 def ask_openrouter(user_name, text):
@@ -149,6 +149,23 @@ def ask_openrouter(user_name, text):
     return None
 
 
+def ask_ai(user_name, text):
+    """Cascade: tous les Gemini, puis tous les OpenRouter, et on recommence une fois."""
+    for attempt in (1, 2):
+        answer = ask_gemini(user_name, text)
+        if answer:
+            return answer
+        logging.warning("Gemini epuise (passe %s), bascule sur OpenRouter", attempt)
+        answer = ask_openrouter(user_name, text)
+        if answer:
+            return answer
+        if attempt == 1:
+            logging.warning("Aucun modele n'a repondu, seconde passe dans 3 secondes")
+            time.sleep(3)
+    logging.error("Echec de tous les modeles apres deux passes")
+    return None
+
+
 def handle_business(msg, business_connection_id):
     if PAUSED["value"]:
         return
@@ -162,7 +179,7 @@ def handle_business(msg, business_connection_id):
         tg("sendMessage", business_connection_id=business_connection_id, chat_id=chat_id,
            text="Bonjour, je ne lis pas encore les fichiers. Donald vous repondra des que possible.")
         return
-    answer = ask_gemini(name, name + " ecrit: " + text)
+    answer = ask_ai(name, name + " ecrit: " + text)
     if not answer:
         answer = "Bonjour, Donald a bien recu votre message et vous repondra des que possible."
     tg("sendMessage", business_connection_id=business_connection_id, chat_id=chat_id, text=answer)
@@ -194,7 +211,7 @@ def handle_owner(msg):
            text="Commandes : /start presente l'assistant, /statut donne l'etat, "
                 "/pause suspend les reponses, /reprendre les reactive.")
     elif text:
-        answer = ask_gemini("Donald", text)
+        answer = ask_ai("Donald", text)
         tg("sendMessage", chat_id=chat_id,
            text=answer or "Je n'ai pas de reponse pour l'instant. Verifie la cle Gemini dans Render.")
 
