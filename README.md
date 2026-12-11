@@ -6,9 +6,10 @@ d'echange (mode secretarie). Il utilise Google Gemini pour rediger les reponses.
 ## Ce que fait le bot
 
 - Repond a chaque message prive recu, dans les conversations que tu lui autorises
+- Profil professionnel : description longue et courte deja installees cote Telegram, et menu de commandes /start, /statut, /pause, /reprendre, /aide
 - Repond en francais simple, bref, sans engagement de prix ni de rendez-vous
 - T'envoie une copie de chaque reponse envoyee
-- Commandes pour toi seul : /on active, /off met en pause, /status donne l'etat
+- Commandes pour toi seul : /start presente l'assistant, /statut donne l'etat, /pause suspend les reponses, /reprendre les reactive
 
 ## Installation gratuite, dans l'ordre
 
