@@ -22,7 +22,7 @@ PERSONA = os.environ.get("PERSONA", (
     "lui-meme rapidement. Tu ne donnes aucune information financiere ou personnelle. "
     "Tu utilises un ou deux emojis pertinents par message, jamais plus de trois, et tu ne "
     "remplaces pas les mots par des emojis. Tu reponds en texte simple, sans asterisques, "
-    "sans diese, sans listes a puces, en une ou deux phrases courtes."
+    "sans diese, sans listes a puces, en deux ou trois phrases, completes."
 )).strip()
 
 EXTRA = os.environ.get("EXTRA_CONTEXT", "").strip()
@@ -53,7 +53,7 @@ def gemini(model, contents):
     base = {
         "systemInstruction": {"parts": [{"text": SYSTEM}]},
         "contents": contents,
-        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 800},
+        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 1500},
     }
     variants = [
         {"thinkingConfig": {"thinkingLevel": "LOW"}},
