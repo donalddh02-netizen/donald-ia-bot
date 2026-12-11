@@ -90,22 +90,29 @@ def handle_business(msg, business_connection_id):
 
 def handle_owner(msg):
     chat_id = msg.get("chat", {}).get("id")
-    text = (msg.get("text") or "").strip().lower()
+    text = (msg.get("text") or "").strip().lower().split("@")[0]
     if str(chat_id) != OWNER_ID:
         tg("sendMessage", chat_id=chat_id, text="Bonjour, ce bot repond aux messages de Donald.")
         return
-    if text in ("/off", "off", "/pause", "pause"):
+    stop_words = ("/off", "off", "/pause", "pause")
+    start_words = ("/on", "on", "/start", "start", "/reprendre", "reprendre")
+    if text in stop_words:
         PAUSED["value"] = True
-        tg("sendMessage", chat_id=chat_id, text="Reponses automatiques en pause.")
-    elif text in ("/on", "on", "/start", "start"):
+        tg("sendMessage", chat_id=chat_id, text="Reponses automatiques suspendues. Tu as la main.")
+    elif text in start_words:
         PAUSED["value"] = False
-        tg("sendMessage", chat_id=chat_id, text="Reponses automatiques actives. Je reponds a ta place.")
-    elif text in ("/status", "status"):
         tg("sendMessage", chat_id=chat_id,
-           text="Etat : " + ("en pause" if PAUSED["value"] else "actif"))
+           text="Donald IA est actif. Je reponds a ta place dans les conversations autorisees.")
+    elif text in ("/statut", "statut", "/status", "status"):
+        tg("sendMessage", chat_id=chat_id,
+           text="Etat : " + ("suspendu" if PAUSED["value"] else "actif"))
+    elif text in ("/aide", "aide", "/help", "help"):
+        tg("sendMessage", chat_id=chat_id,
+           text="Commandes : /start presente l'assistant, /statut donne l'etat, "
+                "/pause suspend les reponses, /reprendre les reactive.")
     else:
         tg("sendMessage", chat_id=chat_id,
-           text="Commandes : /on active, /off met en pause, /status donne l'etat.")
+           text="Commandes : /start, /statut, /pause, /reprendre, /aide.")
 
 
 def poll():
