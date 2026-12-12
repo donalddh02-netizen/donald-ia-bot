@@ -12,6 +12,8 @@ services:
         sync: false
       - key: OWNER_ID
         sync: false
+      - key: OWNER_USERNAME
+        sync: false
       - key: GEMINI_MODEL
         value: gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-flash-latest,gemini-2.5-flash-lite
       - key: OPENROUTER_API_KEY
