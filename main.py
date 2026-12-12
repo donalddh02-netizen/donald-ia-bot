@@ -8,6 +8,7 @@ import requests
 TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 OWNER_ID = os.environ.get("OWNER_ID", "").strip()
+OWNER_USERNAMES = [u.strip().lower().lstrip("@") for u in os.environ.get("OWNER_USERNAME", "").split(",") if u.strip()]
 PORT = int(os.environ.get("PORT", "10000"))
 GEMINI_TIMEOUT = float(os.environ.get("GEMINI_TIMEOUT", "20"))
 OPENROUTER_TIMEOUT = float(os.environ.get("OPENROUTER_TIMEOUT", "25"))
@@ -244,10 +245,23 @@ def handle_business(msg, business_connection_id):
            text="Reponse envoyee a " + name + " :\n\n" + answer[:600])
 
 
+def is_owner(msg):
+    chat = str(msg.get("chat", {}).get("id") or "")
+    if OWNER_ID and chat == OWNER_ID:
+        return True
+    uname = (msg.get("from", {}).get("username") or "").strip().lower()
+    return bool(uname) and uname in OWNER_USERNAMES
+
+
 def handle_owner(msg):
     chat_id = msg.get("chat", {}).get("id")
     text = (msg.get("text") or "").strip().lower().split("@")[0]
-    if str(chat_id) != OWNER_ID:
+    if text in ("/qui", "/id"):
+        uname = (msg.get("from", {}).get("username") or "aucun")
+        tg("sendMessage", chat_id=chat_id,
+           text="Ton identifiant Telegram : " + str(chat_id) + " (pseudo : @" + uname + ")")
+        return
+    if not is_owner(msg):
         question = QUESTIONS_CLIENTS.get(text, text)
         if not question:
             question = "Bonjour, que puis-je faire pour vous ?"
